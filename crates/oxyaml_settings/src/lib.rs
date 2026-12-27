@@ -5,6 +5,7 @@
 //! does (its quirks are listed on `apply`). [`Settings::from_toml`] applies the same rules to CLI configuration.
 
 mod js;
+pub mod l10n;
 mod settings;
 
 pub use settings::{

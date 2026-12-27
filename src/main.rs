@@ -25,6 +25,14 @@ fn main() -> anyhow::Result<ExitCode> {
             Ok(ExitCode::from(2))
         }
         cli::Command::ServeStdio => {
+            // `OXYAML_LOCALE` fixes the language before the client's `initialize.params.locale`
+            // (docs/DIFFERENCES.md entry 30).
+            if let Some(tag) = std::env::var("OXYAML_LOCALE")
+                .ok()
+                .filter(|tag| !tag.is_empty())
+            {
+                oxyaml_schema::l10n::force_locale(&tag);
+            }
             #[cfg(all(target_os = "linux", target_env = "gnu"))]
             cap_glibc_arenas();
             let status = oxyaml_server::serve_stdio().context("language server failed")?;

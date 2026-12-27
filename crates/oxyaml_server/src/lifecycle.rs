@@ -177,6 +177,15 @@ fn initialize(connection: &Connection) -> Option<Session> {
                     continue;
                 }
                 let workspace = workspace_of(&request.params);
+                // The client's display language: Chinese selects the translations, anything else English
+                // (docs/DIFFERENCES.md entry 30). Ignored when `OXYAML_LOCALE` fixed it.
+                if let Some(locale) = request
+                    .params
+                    .get("locale")
+                    .and_then(serde_json::Value::as_str)
+                {
+                    oxyaml_schema::l10n::set_locale(locale);
+                }
                 let params = match serde_json::from_value::<InitializeParams>(request.params) {
                     Ok(params) => params,
                     Err(error) => {

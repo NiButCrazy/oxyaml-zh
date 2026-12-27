@@ -12,6 +12,7 @@ mod arena;
 pub(crate) mod fast;
 mod fingerprint;
 mod id;
+pub use oxyaml_settings::l10n;
 mod meta;
 mod resolve;
 mod schema;

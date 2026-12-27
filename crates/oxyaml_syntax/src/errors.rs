@@ -1,8 +1,11 @@
 //! Port of eemeli/yaml 2.8.3 `src/errors.ts`: the error codes, plus every message text of the composer.
-//! Messages are only ever built here; call sites pass the pieces. The texts must stay byte-equal to
-//! the oracle's: the `doc` differential harness compares them.
+//! Messages are only ever built here; call sites pass the pieces. The English texts stay byte-equal to
+//! the oracle's: the `doc` differential harness compares them. Constant messages are English templates
+//! translated in `Sink::build`; the formatted ones below are templates translated here
+//! (docs/DIFFERENCES.md entry 30).
 
 use crate::js::json_stringify;
+use oxyaml_settings::l10n::l10n;
 use text_size::TextRange;
 
 /// `ErrorCode` of errors.ts.
@@ -79,14 +82,15 @@ pub(crate) const MISSING_DOC_START_AT_END: &str = "Missing directives-end indica
 pub(crate) const DOC_END_WITHOUT_DOC: &str = "Unexpected doc-end without preceding document";
 /// An `error` CST token: `token.message`, plus the JSON of its source when it has one.
 pub(crate) fn error_token(message: &str, source: &str) -> String {
+    let message = oxyaml_settings::l10n::translate_owned(message.to_owned());
     if source.is_empty() {
-        message.to_owned()
+        message
     } else {
         format!("{message}: {}", json_stringify(source))
     }
 }
 pub(crate) fn unsupported_stream_token(ty: &str) -> String {
-    format!("Unsupported token {ty}")
+    l10n("Unsupported token {0}", &[ty])
 }
 
 // ---- compose/compose-doc.js
@@ -99,7 +103,7 @@ pub(crate) const EMPTY_ANCHOR: &str = "Anchor cannot be an empty string";
 pub(crate) const EMPTY_ALIAS: &str = "Alias cannot be an empty string";
 pub(crate) const ALIAS_ENDING_IN_COLON: &str = "Alias ending in : is ambiguous";
 pub(crate) fn unsupported_token(ty: &str) -> String {
-    format!("Unsupported token (type: {ty})")
+    l10n("Unsupported token (type: {0})", &[ty])
 }
 /// The JS exception a stack overflow raises; the composer's catch turns it into a `RESOURCE_EXHAUSTION` error.
 pub(crate) const STACK_OVERFLOW: &str = "Maximum call stack size exceeded";
@@ -116,15 +120,18 @@ pub(crate) fn undefined_property(prop: &str) -> String {
 pub(crate) const MISSING_NEWLINE_AFTER_SEQ_PROPS: &str =
     "Missing newline after block sequence props";
 pub(crate) fn bad_collection_type(tag: &str, exp_type: &str, expects: &str) -> String {
-    format!("{tag} used for {exp_type} collection, but expects {expects}")
+    l10n(
+        "{0} used for {1} collection, but expects {2}",
+        &[tag, exp_type, expects],
+    )
 }
 pub(crate) fn unresolved_tag(tag_name: &str) -> String {
-    format!("Unresolved tag: {tag_name}")
+    l10n("Unresolved tag: {0}", &[tag_name])
 }
 
 // ---- compose/compose-scalar.js
 pub(crate) fn value_parsed_as_either(ts: &str, cs: &str) -> String {
-    format!("Value may be parsed as either {ts} or {cs}")
+    l10n("Value may be parsed as either {0} or {1}", &[ts, cs])
 }
 
 // ---- compose/resolve-props.js
@@ -138,16 +145,22 @@ pub(crate) const MULTIPLE_ANCHORS: &str = "A node can have at most one anchor";
 pub(crate) const ANCHOR_ENDING_IN_COLON: &str = "Anchor ending in : is ambiguous";
 pub(crate) const MULTIPLE_TAGS: &str = "A node can have at most one tag";
 pub(crate) fn props_after_indicator(indicator: &str) -> String {
-    format!("Anchors and tags must be after the {indicator} indicator")
+    l10n(
+        "Anchors and tags must be after the {0} indicator",
+        &[indicator],
+    )
 }
 pub(crate) fn unexpected_in(indicator: &str, flow: Option<&str>) -> String {
-    format!("Unexpected {indicator} in {}", flow.unwrap_or("collection"))
+    match flow {
+        Some(flow) => l10n("Unexpected {0} in {1}", &[indicator, flow]),
+        None => l10n("Unexpected {0} in collection", &[indicator]),
+    }
 }
 pub(crate) fn unexpected_comma_in(flow: &str) -> String {
-    format!("Unexpected , in {flow}")
+    l10n("Unexpected , in {0}", &[flow])
 }
 pub(crate) fn unexpected_token_kind(ty: &str) -> String {
-    format!("Unexpected {ty} token")
+    l10n("Unexpected {0} token", &[ty])
 }
 
 // ---- compose/resolve-block-map.js
@@ -168,33 +181,35 @@ pub(crate) const SEQ_ITEM_WITHOUT_INDICATOR: &str = "Sequence item without - ind
 
 // ---- compose/resolve-end.js
 pub(crate) fn unexpected_at_node_end(ty: &str) -> String {
-    format!("Unexpected {ty} at node end")
+    l10n("Unexpected {0} at node end", &[ty])
 }
 
 // ---- compose/resolve-flow-collection.js
 pub(crate) const BLOCK_IN_FLOW: &str = "Block collections are not allowed within flow collections";
 pub(crate) fn unexpected_empty_item(fc: &str) -> String {
-    format!("Unexpected empty item in {fc}")
+    l10n("Unexpected empty item in {0}", &[fc])
 }
 pub(crate) const FLOW_SEQ_KEY_ONE_LINE: &str =
     "Implicit keys of flow sequence pairs need to be on a single line";
 pub(crate) fn missing_comma_between(fc: &str) -> String {
-    format!("Missing , between {fc} items")
+    l10n("Missing , between {0} items", &[fc])
 }
 pub(crate) const FLOW_KEY_OVER_1024: &str =
     "The : indicator must be at most 1024 chars after the start of an implicit flow sequence key";
 pub(crate) fn missing_space_after_colon(fc: &str) -> String {
-    format!("Missing space after : in {fc}")
+    l10n("Missing space after : in {0}", &[fc])
 }
 pub(crate) fn missing_comma_or_colon(fc: &str) -> String {
-    format!("Missing , or : between {fc} items")
+    l10n("Missing , or : between {0} items", &[fc])
 }
 pub(crate) fn flow_must_end(name: &str, expected_end: char, at_root: bool) -> String {
+    let expected_end = expected_end.to_string();
     if at_root {
-        format!("{name} must end with a {expected_end}")
+        l10n("{0} must end with a {1}", &[name, &expected_end])
     } else {
-        format!(
-            "{name} in block collection must be sufficiently indented and end with a {expected_end}"
+        l10n(
+            "{0} in block collection must be sufficiently indented and end with a {1}",
+            &[name, &expected_end],
         )
     }
 }
@@ -205,66 +220,78 @@ pub(crate) const FLOW_END_INDENT: &str = "Flow end indicator should be more inde
 // ---- compose/resolve-block-scalar.js
 pub(crate) const BLOCK_HEADER_NOT_FOUND: &str = "Block scalar header not found";
 pub(crate) fn block_header_extra(source: &str) -> String {
-    format!("Block scalar header includes extra characters: {source}")
+    l10n(
+        "Block scalar header includes extra characters: {0}",
+        &[source],
+    )
 }
 pub(crate) fn block_header_token(ty: &str) -> String {
-    format!("Unexpected token in block scalar header: {ty}")
+    l10n("Unexpected token in block scalar header: {0}", &[ty])
 }
 pub(crate) const BLOCK_MORE_INDENTED_EMPTY: &str = "Block scalars with more-indented leading empty lines must use an explicit indentation indicator";
 pub(crate) const BLOCK_IN_COLLECTION_INDENT: &str =
     "Block scalar values in collections must be indented";
 pub(crate) fn block_less_indented(explicit: bool) -> String {
-    let src = if explicit {
-        "explicit indentation indicator"
+    if explicit {
+        l10n(
+            "Block scalar lines must not be less indented than their explicit indentation indicator",
+            &[],
+        )
     } else {
-        "first line"
-    };
-    format!("Block scalar lines must not be less indented than their {src}")
+        l10n(
+            "Block scalar lines must not be less indented than their first line",
+            &[],
+        )
+    }
 }
 
 // ---- compose/resolve-flow-scalar.js
 pub(crate) fn expected_flow_scalar(ty: &str) -> String {
-    format!("Expected a flow scalar value, but found: {ty}")
+    l10n("Expected a flow scalar value, but found: {0}", &[ty])
 }
 pub(crate) fn plain_bad_start(bad_char: &str) -> String {
-    format!("Plain value cannot start with {bad_char}")
+    l10n("Plain value cannot start with {0}", &[bad_char])
 }
 pub(crate) const MISSING_SINGLE_QUOTE: &str = "Missing closing 'quote";
 pub(crate) const MISSING_DOUBLE_QUOTE: &str = "Missing closing \"quote";
 pub(crate) fn invalid_escape(raw: &str) -> String {
-    format!("Invalid escape sequence {raw}")
+    l10n("Invalid escape sequence {0}", &[raw])
 }
 
 // ---- doc/directives.js
 pub(crate) const TAG_DIRECTIVE_PARTS: &str = "%TAG directive should contain exactly two parts";
 pub(crate) const YAML_DIRECTIVE_PARTS: &str = "%YAML directive should contain exactly one part";
 pub(crate) fn unsupported_yaml_version(version: &str) -> String {
-    format!("Unsupported YAML version {version}")
+    l10n("Unsupported YAML version {0}", &[version])
 }
 pub(crate) fn unknown_directive(name: &str) -> String {
-    format!("Unknown directive {name}")
+    l10n("Unknown directive {0}", &[name])
 }
 pub(crate) fn not_a_valid_tag(source: &str) -> String {
-    format!("Not a valid tag: {source}")
+    l10n("Not a valid tag: {0}", &[source])
 }
 pub(crate) fn verbatim_tag_invalid(source: &str) -> String {
-    format!("Verbatim tags aren't resolved, so {source} is invalid.")
+    l10n(
+        "Verbatim tags aren't resolved, so {0} is invalid.",
+        &[source],
+    )
 }
 pub(crate) const VERBATIM_TAG_END: &str = "Verbatim tags must end with a >";
 pub(crate) fn tag_without_suffix(source: &str) -> String {
-    format!("The {source} tag has no suffix")
+    l10n("The {0} tag has no suffix", &[source])
 }
 /// `String(error)` of the `URIError` that `decodeURIComponent` throws.
 pub(crate) const URI_MALFORMED: &str = "URIError: URI malformed";
 pub(crate) fn tag_handle_unresolved(source: &str) -> String {
-    format!("Could not resolve tag: {source}")
+    l10n("Could not resolve tag: {0}", &[source])
 }
 
 // ---- doc/anchors.js
 pub(crate) fn anchor_invalid(anchor: &str) -> String {
-    format!(
-        "Anchor must not contain whitespace or control characters: {}",
-        json_stringify(anchor)
+    let anchor = json_stringify(anchor);
+    l10n(
+        "Anchor must not contain whitespace or control characters: {0}",
+        &[&anchor],
     )
 }
 
@@ -274,16 +301,16 @@ pub(crate) const EXPECTED_SEQ_FOR_TAG: &str = "Expected a sequence for this tag"
 pub(crate) const EXPECTED_MAP_FOR_TAG: &str = "Expected a mapping for this tag";
 pub(crate) const SET_NULL_VALUES: &str = "Set items must all have null values";
 pub(crate) fn omap_duplicate_key(key: &str) -> String {
-    format!("Ordered maps must not include duplicate keys: {key}")
+    l10n("Ordered maps must not include duplicate keys: {0}", &[key])
 }
 
 // ---- parser.js (CST error tokens)
 pub(crate) fn not_a_yaml_token(source: &str) -> String {
-    format!("Not a YAML token: {source}")
+    l10n("Not a YAML token: {0}", &[source])
 }
 pub(crate) const POP_EMPTY_STACK: &str = "Tried to pop an empty stack";
 pub(crate) fn unexpected_token_in(ty: &str, place: &str) -> String {
-    format!("Unexpected {ty} token in YAML {place}")
+    l10n("Unexpected {0} token in YAML {1}", &[ty, place])
 }
 pub(crate) const SEQ_IND_SAME_LINE_AS_KEY: &str = "Unexpected block-seq-ind on same line with key";
 

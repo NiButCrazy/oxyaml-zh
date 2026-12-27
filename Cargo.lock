@@ -896,6 +896,7 @@ dependencies = [
  "fancy-regex",
  "foldhash",
  "indexmap",
+ "oxyaml_settings",
  "oxyaml_syntax",
  "serde_json",
  "thiserror",
@@ -912,6 +913,7 @@ dependencies = [
  "lsp-server",
  "oxyaml_ide",
  "oxyaml_resolver",
+ "oxyaml_schema",
  "oxyaml_settings",
  "oxyaml_syntax",
  "serde",
@@ -937,6 +939,7 @@ version = "1.2.0"
 dependencies = [
  "bumpalo",
  "insta",
+ "oxyaml_settings",
  "text-size",
 ]
 

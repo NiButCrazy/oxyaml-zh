@@ -51,29 +51,9 @@ pub(crate) fn warning_message(kind: ProblemType, args: &[String]) -> String {
     l10n(kind.template(), &[&args.join(" | ")])
 }
 
-/// `l10n.t(template, ...args)`: `{N}` becomes argument N, in one pass.
-pub(crate) fn l10n(template: &str, args: &[&str]) -> String {
-    let mut out = String::with_capacity(template.len() + 16);
-    let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let tail = &rest[open + 1..];
-        let digits = tail.bytes().take_while(u8::is_ascii_digit).count();
-        let index = tail[..digits].parse::<usize>().ok();
-        match (index, tail[digits..].starts_with('}')) {
-            (Some(i), true) if i < args.len() => {
-                out.push_str(args[i]);
-                rest = &tail[digits + 1..];
-            }
-            _ => {
-                out.push('{');
-                rest = tail;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
+/// `l10n.t(template, ...args)`: the template is translated for the selected language, then `{N}` becomes
+/// argument N, in one pass.
+pub(crate) use crate::l10n::l10n;
 
 /// yls `Diagnostic.data` of a schema problem.
 #[derive(Clone, PartialEq, Debug, Default)]

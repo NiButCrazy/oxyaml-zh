@@ -9,6 +9,7 @@ use crate::cst::{Scalar, Ty};
 use crate::errors::{self, ErrorCode};
 use crate::js::JsString;
 use crate::nodes::ScalarStyle;
+use oxyaml_settings::l10n::{l10n, t};
 use std::borrow::Cow;
 
 pub(crate) enum ScalarText<'a> {
@@ -83,11 +84,11 @@ pub(crate) fn resolve_flow_scalar<'a>(
 
 fn plain_value<'a>(source: &'a str, offset: usize, sink: &mut Sink<'_>) -> ScalarText<'a> {
     let bad_char = match source.chars().next() {
-        Some('\t') => "a tab character".to_owned(),
-        Some(',') => "flow indicator character ,".to_owned(),
-        Some('%') => "directive indicator character %".to_owned(),
-        Some(c @ ('|' | '>')) => format!("block scalar indicator {c}"),
-        Some(c @ ('@' | '`')) => format!("reserved character {c}"),
+        Some('\t') => t("a tab character").to_owned(),
+        Some(',') => t("flow indicator character ,").to_owned(),
+        Some('%') => t("directive indicator character %").to_owned(),
+        Some(c @ ('|' | '>')) => l10n("block scalar indicator {0}", &[&c.to_string()]),
+        Some(c @ ('@' | '`')) => l10n("reserved character {0}", &[&c.to_string()]),
         _ => String::new(),
     };
     if !bad_char.is_empty() {

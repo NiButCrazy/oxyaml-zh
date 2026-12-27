@@ -195,7 +195,7 @@ impl Ctx<'_, '_> {
             self.validate_node(node, sub, schema, &mut sr, &mut sc);
             self.leave_combinator();
             if !self.limit_exceeded() && !sr.has_problems() {
-                let m = "Matches a schema that is not allowed.".to_owned();
+                let m = l10n("Matches a schema that is not allowed.", &[]);
                 res.problems.push(self.problem_on_node(site, m));
             }
             collector.merge_inverted(sc);
@@ -435,7 +435,7 @@ impl Ctx<'_, '_> {
                 site.original,
                 n.offset,
                 one,
-                "Matches multiple schemas when only one must validate.".to_owned(),
+                l10n("Matches multiple schemas when only one must validate.", &[]),
             );
             res.problems.push(p);
         }

@@ -25,6 +25,7 @@ gen-lsp-types.workspace = true
 indexmap.workspace = true
 oxyaml_ide.workspace = true
 oxyaml_resolver.workspace = true
+oxyaml_schema.workspace = true
 oxyaml_settings.workspace = true
 oxyaml_syntax.workspace = true
 serde.workspace = true

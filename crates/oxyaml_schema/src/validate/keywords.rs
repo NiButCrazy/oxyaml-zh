@@ -8,6 +8,7 @@ use super::uri;
 use super::value::{float_safe_remainder, has_duplicates};
 use super::{Collector, Ctx, Res, Site};
 use crate::Val;
+use crate::l10n::t;
 
 fn js_len(s: &JsString) -> usize {
     match s {
@@ -73,7 +74,7 @@ impl<'a> Ctx<'_, 'a> {
         match format_name {
             "uri" | "uri-reference" => {
                 let error = if text.is_empty() {
-                    Some("URI expected.")
+                    Some(t("URI expected."))
                 } else {
                     uri::parse_error(&text)
                 };
@@ -92,7 +93,7 @@ impl<'a> Ctx<'_, 'a> {
                     let m = kw
                         .text("patternErrorMessage")
                         .or_else(|| kw.text("errorMessage"))
-                        .unwrap_or_else(|| f.error_message.to_owned());
+                        .unwrap_or_else(|| l10n(f.error_message, &[]));
                     res.problems.push(self.problem_on_node(site, m));
                 }
             }
@@ -267,7 +268,7 @@ impl<'a> Ctx<'_, 'a> {
         if !self.limit_exceeded() && !found {
             let m = kw
                 .text("errorMessage")
-                .unwrap_or_else(|| "Array does not contain required item.".to_owned());
+                .unwrap_or_else(|| l10n("Array does not contain required item.", &[]));
             res.problems.push(self.problem_on_node(site, m));
         }
     }
@@ -313,7 +314,7 @@ impl<'a> Ctx<'_, 'a> {
             values.push(self.node_value(*i, 1));
         }
         if has_duplicates(&values) {
-            let m = "Array has duplicate items.".to_owned();
+            let m = l10n("Array has duplicate items.", &[]);
             res.problems.push(self.problem_on_node(site, m));
         }
     }

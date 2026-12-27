@@ -11,8 +11,9 @@ oxyaml (bin)                 language server (default, --stdio) and the `oxyaml 
                  └─ oxyaml_schema JSON Schema model, $ref resolution through SchemaLoader, validator, SchemaMatch
                       └─ oxyaml_syntax  YAML parse → lossless tree with byte ranges; multi-document; LineIndex
 
-oxyaml_settings              lowest crate: Settings (yaml.*, http.*, [yaml]/editor) and .oxyaml.toml parsing;
-                             used by oxyaml_resolver, oxyaml_ide, oxyaml_server and the oxyaml binary
+oxyaml_settings              lowest crate: Settings (yaml.*, http.*, [yaml]/editor), .oxyaml.toml parsing and the
+                             l10n message table; used by oxyaml_syntax, oxyaml_schema, oxyaml_resolver, oxyaml_ide,
+                             oxyaml_server and the oxyaml binary
 xtask                        repo automation: ci, lint, done, corpus, parity-baseline
 crates/oxyaml_benchmark      gungraun instruction-count benchmarks
 fuzz/                        cargo-fuzz targets, outside the workspace

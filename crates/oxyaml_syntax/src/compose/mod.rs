@@ -301,7 +301,7 @@ impl<'t> Sink<'t> {
         };
         YamlError {
             code,
-            message: message.into(),
+            message: oxyaml_settings::l10n::translate_owned(message.into()),
             range: TextRange::new(text_size(start), text_size(end.max(start))),
         }
     }

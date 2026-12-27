@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
 
 use indexmap::IndexMap;
+use oxyaml_schema::l10n::{l10n, t};
 use oxyaml_schema::{ERROR_CODE_ENUM_VALUE_MISMATCH, ERROR_CODE_PROPERTY_EXPECTED};
 use oxyaml_syntax::errors::TAB_AS_INDENT;
 use oxyaml_syntax::{
@@ -26,7 +27,7 @@ use crate::diagnostics::SOURCE;
 use crate::diagnostics::style::{CODE_FLOW_MAP, CODE_FLOW_SEQ, CODE_MAP_KEY_ORDER};
 use crate::doc_text::{Document, Range, Text, TextEdit, to_size};
 use crate::edits::create_workspace_edit;
-use crate::messages::UNUSED_ANCHOR;
+use crate::messages::unused_anchor_prefix;
 use crate::yaml_scalar::{number_as_text, to_yaml_string_scalar};
 
 const NO_INTERNAL_NODE: &str = "Cannot read properties of undefined (reading 'internalNode')";
@@ -148,7 +149,7 @@ impl YamlCodeActions<'_> {
         for (uri, diagnostics) in by_schema {
             let basename = path_basename(uri);
             result.push(json!({
-                "title": format!("Jump to schema location ({basename})"),
+                "title": l10n("Jump to schema location ({0})", &[basename]),
                 "command": command_json(&jump_to_schema_command("JumpToSchema", uri)),
                 "diagnostics": diagnostics,
             }));
@@ -161,7 +162,7 @@ impl YamlCodeActions<'_> {
         let mut processed = HashSet::new();
         for diagnostic in diagnostics
             .iter()
-            .filter(|diag| diag["message"] == TAB_AS_INDENT)
+            .filter(|diag| diag["message"] == t(TAB_AS_INDENT))
         {
             let Some(mut range) = range_from_json(&diagnostic["range"]) else {
                 continue;
@@ -182,7 +183,7 @@ impl YamlCodeActions<'_> {
             };
             range.end.col = range.start.col.saturating_add(as_column(replaced));
             result.push(self.quick_fix(
-                "Convert Tab to Spaces",
+                t("Convert Tab to Spaces"),
                 range,
                 indentation.repeat(replaced),
             ));
@@ -225,7 +226,7 @@ impl YamlCodeActions<'_> {
         }
         if !edits.is_empty() {
             result.push(json!({
-                "title": "Convert all Tabs to Spaces",
+                "title": t("Convert all Tabs to Spaces"),
                 "kind": "quickfix",
                 "edit": create_workspace_edit(self.uri, edits),
             }));
@@ -238,7 +239,7 @@ impl YamlCodeActions<'_> {
             if diagnostic["source"] != SOURCE
                 || !diagnostic["message"]
                     .as_str()
-                    .is_some_and(|s| s.starts_with(UNUSED_ANCHOR))
+                    .is_some_and(|s| s.starts_with(unused_anchor_prefix()))
             {
                 continue;
             }
@@ -251,7 +252,7 @@ impl YamlCodeActions<'_> {
             );
             range.end.col = get_first_non_whitespace_character_after_offset(&self.text, range.end);
             let mut action = self.quick_fix(
-                &format!("Delete unused anchor: {actual}"),
+                &l10n("Delete unused anchor: {0}", &[actual]),
                 range,
                 String::new(),
             );
@@ -263,9 +264,10 @@ impl YamlCodeActions<'_> {
 
     /// `getConvertToBooleanActions` in yls `services/yamlCodeActions.ts`.
     fn get_convert_to_boolean_actions(&self, diagnostics: &[Value], result: &mut Vec<Value>) {
+        let boolean_message = l10n("Incorrect type. Expected \"{0}\".", &["boolean"]);
         for diagnostic in diagnostics
             .iter()
-            .filter(|diag| diag["message"] == "Incorrect type. Expected \"boolean\".")
+            .filter(|diag| diag["message"] == boolean_message)
         {
             let Some(range) = range_from_json(&diagnostic["range"]) else {
                 continue;
@@ -279,7 +281,7 @@ impl YamlCodeActions<'_> {
                 "\"false\"" | "'false'" => "false",
                 _ => continue,
             };
-            result.push(self.quick_fix("Convert to boolean", range, replacement.to_owned()));
+            result.push(self.quick_fix(t("Convert to boolean"), range, replacement.to_owned()));
         }
     }
 
@@ -306,8 +308,8 @@ impl YamlCodeActions<'_> {
                 .ok_or(NO_INTERNAL_NODE)?;
             let node = document.ast.node(id);
             let (title, kind) = match node.type_name() {
-                "object" => ("Convert to block style map", TokenKind::Map),
-                "array" => ("Convert to block style sequence", TokenKind::Sequence),
+                "object" => (t("Convert to block style map"), TokenKind::Map),
+                "array" => (t("Convert to block style sequence"), TokenKind::Sequence),
                 _ => continue,
             };
             let parent = node.parent.map(|id| document.ast.node(id).type_name());
@@ -399,11 +401,11 @@ impl YamlCodeActions<'_> {
             };
             for (title, new_text) in [
                 (
-                    "Convert string to folded block string",
+                    t("Convert string to folded block string"),
                     rewriter.write_folded_block_scalar(token, &value),
                 ),
                 (
-                    "Convert string to literal block string",
+                    t("Convert string to literal block string"),
                     rewriter.write_literal_block_scalar(token, &value),
                 ),
             ] {
@@ -457,7 +459,7 @@ impl YamlCodeActions<'_> {
                     .ok_or(NO_TYPE)?;
                 if let Some(edit) = key_order::sort_map(token, node.end().into(), stripped_starts) {
                     result.push(self.quick_fix(
-                        "Fix key order for this map",
+                        t("Fix key order for this map"),
                         self.text.range_of(node.range()),
                         edit,
                     ));

@@ -8,6 +8,7 @@ use std::cmp::Ordering;
 use std::sync::LazyLock;
 
 use icu_collator::{Collator, CollatorBorrowed, CollatorPreferences, options::CollatorOptions};
+use oxyaml_schema::l10n::t;
 use oxyaml_settings::FlowStyle;
 use oxyaml_syntax::{
     FlowToken, MAX_DEPTH, Node, NodeKind, Pair, ScalarValue, TextSize, YamlDocument,
@@ -83,7 +84,7 @@ pub(super) fn validate_style(
                     report_flow(
                         map.flow_token(),
                         node.range.start,
-                        messages::FLOW_MAPPING_FORBIDDEN,
+                        t(messages::FLOW_MAPPING_FORBIDDEN),
                         CODE_FLOW_MAP,
                         positions,
                         &mut result,
@@ -96,7 +97,7 @@ pub(super) fn validate_style(
                     report_flow(
                         seq.flow_token(),
                         node.range.start,
-                        messages::FLOW_SEQUENCE_FORBIDDEN,
+                        t(messages::FLOW_SEQUENCE_FORBIDDEN),
                         CODE_FLOW_SEQ,
                         positions,
                         &mut result,
@@ -110,7 +111,7 @@ pub(super) fn validate_style(
                     report_flow(
                         seq.flow_token(),
                         node.range.start,
-                        messages::FLOW_SEQUENCE_FORBIDDEN,
+                        t(messages::FLOW_SEQUENCE_FORBIDDEN),
                         CODE_FLOW_SEQ,
                         positions,
                         &mut result,
