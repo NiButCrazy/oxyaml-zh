@@ -37,6 +37,9 @@ jobs:
   sync:
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      # 仓库同时有 origin 和 upstream 两个远程，显式指定 gh 默认操作本仓库而不是上游
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: 检出汉化分支
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
