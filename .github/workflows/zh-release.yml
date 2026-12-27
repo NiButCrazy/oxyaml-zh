@@ -14,6 +14,11 @@ on:
         description: "要同步的上游 tag（留空 = 上游最新正式 Release）"
         required: false
         type: string
+      force:
+        description: "即使该上游版本已发布过中文版，也再发一个新中文版（vX.Y.Z-zh.N+1）"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,6 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
+          INPUT_FORCE: ${{ inputs.force }}
         run: |
           fail() { echo "$1" > "$RUNNER_TEMP/fail_detail.txt"; echo "::error::$1"; exit 1; }
 
@@ -67,21 +73,24 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
           if git merge-base --is-ancestor "$TAG" origin/main; then
-            echo "main 已包含 $TAG，无需同步"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+            if [ "${INPUT_FORCE}" != "true" ] && [ -n "$(git tag -l "${TAG}-zh.*")" ]; then
+              echo "main 已包含 $TAG，且已发布过中文版，无需同步"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "main 已包含 $TAG，跳过 rebase，直接校验并发布"
+          else
+            BASE=$(git merge-base origin/main "$TAG" || true)
+            [ -n "$BASE" ] || fail "找不到 $TAG 与 main 的共同祖先"
+            echo "旧上游基线: $BASE"
 
-          BASE=$(git merge-base origin/main "$TAG" || true)
-          [ -n "$BASE" ] || fail "找不到 $TAG 与 main 的共同祖先"
-          echo "旧上游基线: $BASE"
-
-          if ! git rebase --onto "$TAG" "$BASE" main; then
-            FILES=$(git diff --name-only --diff-filter=U | tr '\n' ' ' || true)
-            git rebase --abort || true
-            fail "将汉化提交 rebase 到 $TAG 时冲突：${FILES}"
+            if ! git rebase --onto "$TAG" "$BASE" main; then
+              FILES=$(git diff --name-only --diff-filter=U | tr '\n' ' ' || true)
+              git rebase --abort || true
+              fail "将汉化提交 rebase 到 $TAG 时冲突：${FILES}"
+            fi
+            git log --oneline "$TAG..HEAD"
           fi
-          git log --oneline "$TAG..HEAD"
 
       - name: 运行 cargo xtask ci
         if: steps.sync.outputs.skip != 'true'
